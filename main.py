@@ -2,6 +2,7 @@ import argparse
 import time
 
 from capture import open_socket, is_tcp, capture_one
+from identification import parse_ethernet, parse_ip, parse_tcp, parse_http_request
 
 def main():
     parser=argparse.ArgumentParser()
@@ -11,16 +12,31 @@ def main():
     s=open_socket(args.iface)
     total=0
     tcp=0
+    http=0
     print("Captura de pachete TCP pornita. Ctrl+C pentru a opri.")
 
     try:
         while True:
-            ts, raw=capture_one(s)
+            ts, raw, pkttype=capture_one(s)
             total+=1
-            if is_tcp(raw):
-                tcp+=1
+            if pkttype == 4 and args.iface == "lo":
+                continue
+            if not is_tcp(raw):
+                continue
+            tcp+=1
+
+            _, ip_data=parse_ethernet(raw)
+            protocol, src_ip, dst_ip, tcp_data = parse_ip(ip_data)
+            if protocol != 6:
+                continue
+            src_port, dst_port, seq, flags, payload = parse_tcp(tcp_data)
+            http_request=parse_http_request(payload)
+
+            if http_request:
+                http+=1
                 ora=time.strftime("%H:%M:%S", time.localtime(ts))
-                print(f"[{ora}] Pachet TCP capturat: {len(raw)} bytes")
+                print(f"[{ora}] Request HTTP capturat: {http_request['method']} {http_request['url']}")
+
     except KeyboardInterrupt:
         pass
     finally:
@@ -28,6 +44,7 @@ def main():
 
     print(f"\nTotal pachete capturate: {total}")
     print(f"Pachete TCP: {tcp}")
+    print(f"Request-uri HTTP: {http}")
 
 
 if __name__=="__main__":

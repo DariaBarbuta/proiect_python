@@ -12,7 +12,8 @@ def is_tcp(raw):
     return len(raw) >= 34 and raw[12:14] == b'\x08\x00' and raw[23] == 6
 
 def capture_one(s):
-    raw, _ = s.recvfrom(65535)
-    return time.time(), raw
+    raw, addr=s.recvfrom(65535)
+    pkttype = addr[2]
+    return time.time(), raw, pkttype
 
 
