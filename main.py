@@ -3,6 +3,7 @@ import time
 
 from capture import open_socket, is_tcp, capture_one
 from identification import parse_ethernet, parse_ip, parse_tcp, parse_http_request
+from display import print_header, print_request
 
 def main():
     parser=argparse.ArgumentParser()
@@ -34,9 +35,15 @@ def main():
 
             if http_request:
                 http+=1
-                ora=time.strftime("%H:%M:%S", time.localtime(ts))
-                print(f"[{ora}] Request HTTP capturat: {http_request['method']} {http_request['url']}")
-
+                http_request["id"] = http
+                http_request["ts"] = ts
+                http_request["src_ip"] = src_ip
+                http_request["src_port"] = src_port
+                http_request["dst_ip"] = dst_ip
+                http_request["dst_port"] = dst_port
+                http_request["seq"] = seq
+                http_request["flags"] = flags
+                print_request(http_request)
     except KeyboardInterrupt:
         pass
     finally:
